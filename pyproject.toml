@@ -74,4 +74,5 @@ doc = [
     "ipykernel",
     "ipython",
     "sphinx",
+    "matplotlib",
 ]

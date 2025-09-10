@@ -8,12 +8,12 @@ from umbridge import (
 
 df = pd.read_csv("examples/readings.csv", parse_dates=["datetime", "last_calibration", "last_cleaning"])
 
-S, N = site_variances(df, drift_bins=[0,10,50,100])
+V, N = site_variances(df, drift_bins=[0,10,50,100])
 
-params = estimate_hyperparameters(S, N)
+params = estimate_hyperparameters(V, N)
 
-Sp = hierarchical_variance(S, N, params)
+Vp = hierarchical_variance(V, N, params)
 
 print("Posterior instantaneous variances:")
-print(Sp)
+print(Vp)
 

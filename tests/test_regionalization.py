@@ -35,17 +35,17 @@ def synthetic_data(n_sites=5, n_records=6):
     return pd.DataFrame(rows)
 
 
-def compute_S_N():
+def compute_V_N():
     df = synthetic_data()
-    S, N = site_variances(df, drift_bins=[0,5,15])
-    return S, N
+    V, N = site_variances(df, drift_bins=[0,5,15])
+    return V, N
 
 
 def test_estimate_hyperparameters_mom():
-    S, N = compute_S_N()
-    params = estimate_hyperparameters(S, N, mode='mom')
+    V, N = compute_V_N()
+    params = estimate_hyperparameters(V, N, mode='mom')
     assert hasattr(params, 'alpha') and hasattr(params, 'beta')
-    assert len(params.alpha) == S.shape[1]
+    assert len(params.alpha) == V.shape[1]
     # Allow NaNs if insufficient data variance; ensure no negative values
     alpha = np.array(params.alpha)
     beta = np.array(params.beta)
@@ -54,15 +54,15 @@ def test_estimate_hyperparameters_mom():
 
 
 def test_estimate_hyperparameters_mle():
-    S, N = compute_S_N()
-    params = estimate_hyperparameters(S, N, mode='mle')
+    V, N = compute_V_N()
+    params = estimate_hyperparameters(V, N, mode='mle')
     assert hasattr(params, 'alpha') and hasattr(params, 'beta')
-    assert len(params.alpha) == S.shape[1]
+    assert len(params.alpha) == V.shape[1]
 
 
 def test_hierarchical_variance_shapes():
-    S, N = compute_S_N()
-    params = estimate_hyperparameters(S, N, mode='mom')
-    Sp = hierarchical_variance(S, N, params)
-    assert Sp.shape == S.shape
-    assert list(Sp.columns) == list(S.columns)
+    V, N = compute_V_N()
+    params = estimate_hyperparameters(V, N, mode='mom')
+    Vp = hierarchical_variance(V, N, params)
+    assert Vp.shape == V.shape
+    assert list(Vp.columns) == list(V.columns)

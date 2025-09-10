@@ -44,12 +44,12 @@ def make_readings_df(n_sites=3, n_records=6):
 def test_site_variances_shapes():
     df = make_readings_df()
     bins = [0,5,15]
-    S, N = site_variances(df, drift_bins=bins)
-    assert 'Sf' in S.columns
-    drift_cols = sorted([c for c in S.columns if c.startswith('Sd_')])
+    V, N = site_variances(df, drift_bins=bins)
+    assert 'Vf' in V.columns
+    drift_cols = sorted([c for c in V.columns if c.startswith('Vd_')])
     # All bins should appear because we constructed data for each
     assert len(drift_cols) == len(bins)
-    assert S.shape[0] == 3  # sites
+    assert V.shape[0] == 3  # sites
     assert 'Nf' in N.columns
     nd_cols = [c for c in N.columns if c.startswith('Nd_')]
     assert len(nd_cols) == len(bins)

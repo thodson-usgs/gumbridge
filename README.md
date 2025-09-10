@@ -23,21 +23,21 @@ from umbridge import (
 df = pd.read_csv("data/readings.csv", parse_dates=["datetime", "last_calibration", "last_cleaning"])
 
 # Compute at-site variances and sample counts
-S, N = site_variances(df, drift_bins=[0, 10, 50, 100])
+V, N = site_variances(df, drift_bins=[0, 10, 50, 100])
 
 # Estimate hyperparameters for 
-params = estimate_hyperparameters(S, N)
+params = estimate_hyperparameters(V, N)
 
 # Compute hierarchical variances
-Sp = hierarchical_variance(S, N, params)
+Vp = hierarchical_variance(V, N, params)
 
-print(Sp)
+print(Vp)
 ```
 
 Output:
 
 ```
-                  Sf      Sd_0      Sd_1      Sd_2      Sd_3
+                  Vf      Vd_0      Vd_1      Vd_2      Vd_3
 station_id                                                  
 STA001      0.014371  0.027718  0.021472  0.047768  0.017446
 STA002      0.011256  0.023044  0.017807  0.034138  0.011448

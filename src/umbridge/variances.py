@@ -10,7 +10,6 @@ import pandas as pd
 from .utils import bin_indices
 
 
-
 INDEX_COLS = ["station_id", "datetime"]
 READINGS_COLS = ["Mb","Ma","Fs","Fe","Vs","Vc"]
 TIME_DIFF_COLS = ["last_cleaning", "last_calibration"]
@@ -75,25 +74,25 @@ def site_variances(
     drift["bin"] = bin_indices(drift["Vc"].values, drift_bins) if drift_bins is not None else 0
 
     # Compute per station instantaneous fouling variance
-    Sf = (
+    Vf = (
         df[fouling_mask]
         .groupby("station_id")["Efn"]
         .mean()
-        .rename("Sf")
+        .rename("Vf")
         .to_frame()
     ) 
 
     # Compute per station instantaneous drift variance
-    Sd = (
+    Vd = (
         drift
         .groupby(["station_id", "bin"])["Edn"]
         .mean()
         .unstack("bin")
-        .add_prefix("Sd_")
+        .add_prefix("Vd_")
     )
-    Sd.columns.name = None  # Remove the 'bin' name from columns
+    Vd.columns.name = None  # Remove the 'bin' name from columns
     
-    S = Sf.join(Sd, how="outer")
+    V = Vf.join(Vd, how="outer")
 
     # Number of fouling measurements
     Nf = (
@@ -116,7 +115,7 @@ def site_variances(
     
     N = Nf.join(Nd, how="outer")
 
-    return S, N
+    return V, N
 
 
 def normalized_square_errors(error, datetime, last_service):
