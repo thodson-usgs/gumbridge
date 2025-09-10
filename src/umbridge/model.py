@@ -1,19 +1,18 @@
 from __future__ import annotations
-
 from typing import TYPE_CHECKING
-
-import numpy as np
 
 if TYPE_CHECKING:
     from typing import List, Sequence, Optional
 
-    from numpy.typing import NDArray
+import numpy as np
+
+from utils import nearest_bin, bin_indices
 
 
 def _time_since(
-        time: NDArray[np.datetime64],
-        check_times: NDArray[np.datetime64],
-        ) -> NDArray[np.float64]:
+        time: Sequence[np.datetime64],
+        check_times: Sequence[np.datetime64],
+        ) -> Sequence[np.float64]:
     """
     Calculate time since last calibration.
     """
@@ -36,9 +35,9 @@ def _time_since(
     return time_since
 
 def _time_to(
-        time: NDArray[np.datetime64],
-        check_times: NDArray[np.datetime64],
-        ) -> NDArray[np.float64]:
+        time: Sequence[np.datetime64],
+        check_times: Sequence[np.datetime64],
+        ) -> Sequence[float]:
     """
     Calculate time to next calibration.
     """
@@ -82,7 +81,7 @@ class MeasurementErrorModel:
         self,
         time: Sequence[np.datetime64],
         check_times: Sequence[np.datetime64],
-    ) -> NDArray[np.float64]:
+    ) -> Sequence[float]:
         """Predict the error variance.
 
         Parameters
@@ -94,7 +93,7 @@ class MeasurementErrorModel:
 
         Returns
         -------
-        NDArray[np.float64]
+        Sequence[float]
             The variance of the normal IID error.
         """
         if check_times is None or len(check_times) == 0:
@@ -124,9 +123,9 @@ class WeinerErrorModel:
 
         Parameters
         ----------
-        variance : NDArray[np.float64] | List[float] | float
+        variance : Sequence[float] | float
             Variance values for each bin. If scalar, uses same variance for all bins.
-        check_times : NDArray[np.datetime64] | None
+        check_times : Sequence[np.datetime64] | None
             Times when checks (calibrations/cleanings) occurred.
         bins : Sequence[float] | None
             Bins for the error model. If None, defaults to a single bin with value 0.
@@ -148,17 +147,11 @@ class WeinerErrorModel:
         else:
             self._bin_edges = np.mean([self.bins[:-1], self.bins[1:]], axis=0)
 
-    def bin_indices(self, x: NDArray[np.float64]) -> NDArray[np.int64]:
-        """Compute the bin indices for the given data."""
-        if self._bin_edges.size == 0:
-            return np.zeros_like(x, dtype=int)
-        return np.digitize(x, bins=self._bin_edges)
-
     def predict(
         self,
-        time: NDArray[np.datetime64],
-        measurement: Optional[NDArray[np.float64]] = None,
-    ) -> NDArray[np.float64]:
+        time: Sequence[np.datetime64],
+        measurement: Optional[Sequence[float]] = None,
+    ) -> Sequence[float]:
         """Predict the error variance through time.
 
         Parameters
@@ -203,11 +196,11 @@ class CombinedErrorModel:
     def __init__(
         self,
         fouling_variance: float,
-        calibration_variance: NDArray[np.float64] | List[float] | float,
+        calibration_variance: Sequence[float] | List[float] | float,
         sensor_variance: float = 0,
-        calibration_bins: NDArray[np.float64] | List[float] | None = None,
-        fouling_times: NDArray[np.datetime64] | None = None,
-        calibration_times: NDArray[np.datetime64] | None = None,
+        calibration_bins: Sequence[float] | List[float] | None = None,
+        fouling_checks: Sequence[np.datetime64] | None = None,
+        calibration_checks: Sequence[np.datetime64] | None = None,
     ):
         """Combined error model for fouling, calibration, and measurement errors.
 
@@ -215,15 +208,15 @@ class CombinedErrorModel:
         ----------
         fouling_variance : float
             Variance for fouling error.
-        calibration_variance : NDArray[np.float64] | List[float] | float
+        calibration_variance : Sequence[float] | List[float] | float
             Variance for calibration error. Can be per-bin or scalar.
         sensor_variance : float
             Variance of the sensor error, defaults to 0.
-        calibration_bins : NDArray[np.float64] | List[float] | None
+        calibration_bins : Sequence[np.float64] | List[float] | None
             Bins for calibration error model. If None, defaults to [0].
-        fouling_times : NDArray[np.datetime64] | None
+        fouling_checks : Sequence[np.datetime64] | None
             Times when fouling corrections (cleanings) occurred.
-        calibration_times : NDArray[np.datetime64] | None
+        calibration_checks : Sequence[np.datetime64] | None
             Times when calibrations occurred.
         """
         if calibration_bins is None:
@@ -244,21 +237,21 @@ class CombinedErrorModel:
 
     def predict(
         self,
-        time: NDArray[np.datetime64],
-        measurement: NDArray[np.float64] | None = None,
-    ) -> NDArray[np.float64]:
+        time: Sequence[np.datetime64],
+        measurement: Sequence[float] | None = None,
+    ) -> Sequence[float]:
         """Predict the error variance of the timeseries
 
         Parameters
         ----------
-        time : NDArray[np.datetime64]
+        time : Sequence[np.datetime64]
             Time points for prediction.
-        measurement : NDArray[np.float64] | None
+        measurement : Sequence[float] | None
             Measurements corresponding to the time points, if applicable.
 
         Returns
         -------
-        NDArray[np.float64]
+        Sequence[float]
             Error variance at time.
         """
         if len(self.bins) != 1 and measurement is None:

@@ -3,15 +3,17 @@ Uncertainty analysis regionalization.
 
 Computes posterior variances from at-site variances.
 """
-
 from __future__ import annotations
-import os, math, json
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Sequence
+
+
+import math
 from dataclasses import dataclass
-from typing import Optional, Sequence, Tuple, Dict
 import numpy as np
 import pandas as pd
-
-from utils import nearest_bin
 
 
 # Optional SciPy imports
@@ -170,15 +172,43 @@ def _loglike_alpha_beta(
         alpha: float,
         beta: float,
         n_visit: np.ndarray,
-        mn_y: np.ndarray,
+        s2_hat: np.ndarray,
         gmn_y: float
         ) -> float:
+    """Log marginal likelihood for hierarchical Normal / Inverse-Gamma model.
+
+    Assumed generative model (per site j):
+        sigma_j^2 ~ IG(alpha, beta)
+        y_{j,i} | sigma_j^2 ~ Normal(0, sigma_j^2),  i=1..n_j
+
+    Let s_j^2 = (1/n_j) * sum_i y_{j,i}^2  (the unbiased constant (n_j-1)/n_j is ignored here
+    for simplicity). Then integrating out sigma_j^2 gives the marginal likelihood:
+
+        p(data_j | alpha, beta) ∝ beta^alpha / Γ(alpha) * Γ(alpha + n_j/2)
+                                  / (beta + n_j * s_j^2 / 2)^{alpha + n_j/2}
+
+    Terms not depending on (alpha, beta) are omitted (or collapsed using a geometric
+    mean approximation gmn_y for numerical stability); this does not affect the MLE.
+
+    Parameters
+    ----------
+    alpha, beta : float
+        Inverse-gamma shape and scale hyperparameters.
+    n_visit : array-like
+        Sample sizes n_j per site.
+    s2_hat : array-like
+        Sample variance estimates s_j^2 per site (here provided by the at-site variance
+        estimator upstream).
+    gmn_y : float
+        Geometric mean of s_j^2 (used only inside a constant term that does not affect
+        the optimizer's argmax but keeps magnitudes moderate).
+    """
     n_visit = np.asarray(n_visit, dtype=float)
-    mn_y = np.asarray(mn_y, dtype=float)
+    s2_hat = np.asarray(s2_hat, dtype=float)
     term_const = -(n_visit / 2.0) * np.log(2.0 * np.pi * gmn_y)
     term_prior = alpha * np.log(beta) - gammaln(alpha)
     term_gamma = gammaln(alpha + n_visit / 2.0)
-    term_scale = -(alpha + n_visit / 2.0) * np.log(n_visit * mn_y / 2.0 + beta)
+    term_scale = -(alpha + n_visit / 2.0) * np.log(n_visit * s2_hat / 2.0 + beta)
     return float(np.sum(term_const + term_prior + term_gamma + term_scale))
 
 
@@ -186,34 +216,35 @@ def _grad_alpha_beta(
         alpha: float,
         beta: float,
         n_visit: np.ndarray,
-        mn_y: np.ndarray
+        s2_hat: np.ndarray
         ) -> np.ndarray:
     n_visit = np.asarray(n_visit, dtype=float)
-    mn_y = np.asarray(mn_y, dtype=float)
+    s2_hat = np.asarray(s2_hat, dtype=float)
     A = alpha + n_visit / 2.0
-    B = n_visit * mn_y / 2.0 + beta
+    B = n_visit * s2_hat / 2.0 + beta
     d_alpha = np.sum(np.log(beta) - digamma(alpha) + digamma(A) - np.log(B))
     d_beta  = np.sum(alpha / beta - A / B)
     return np.array([float(d_alpha), float(d_beta)], dtype=float)
 
 
 def _fit_alpha_beta_mle(
-        n_visit: np.ndarray,
-        mn_y: np.ndarray,
-        gmn_y: float,
-        alpha0: float = 2.5,
-        beta0: float | None = None
-        ) -> tuple[float, float, dict]:
+    n_visit: np.ndarray,
+    s2_hat: np.ndarray,
+    gmn_y: float,
+    alpha0: float = 2.5,
+    beta0: float | None = None
+    ) -> tuple[float, float, dict]:
     if beta0 is None:
-        beta0 = float(np.mean(n_visit * mn_y / 2.0)) if np.isfinite(np.mean(n_visit * mn_y / 2.0)) else 1.0
+        mean_term = np.mean(n_visit * s2_hat / 2.0)
+        beta0 = float(mean_term) if np.isfinite(mean_term) else 1.0
 
     def nll(u):
         a = np.exp(u[0]); b = np.exp(u[1])
-        return -_loglike_alpha_beta(a, b, n_visit, mn_y, gmn_y)
+        return -_loglike_alpha_beta(a, b, n_visit, s2_hat, gmn_y)
 
     def nll_grad(u):
         a = np.exp(u[0]); b = np.exp(u[1])
-        ga, gb = _grad_alpha_beta(a, b, n_visit, mn_y)
+        ga, gb = _grad_alpha_beta(a, b, n_visit, s2_hat)
         return np.array([-ga * a, -gb * b], dtype=float)
 
     x0 = np.log([max(alpha0, 1.1), max(beta0, 1e-8)])

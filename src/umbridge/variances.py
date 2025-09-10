@@ -1,9 +1,15 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import Callable, Optional, Sequence
+
 import numpy as np
 import pandas as pd
 
-from typing import Callable, Optional, Sequence
+from .utils import bin_indices
 
-from utils import nearest_bin, bin_indices
+
 
 INDEX_COLS = ["station_id", "datetime"]
 READINGS_COLS = ["Mb","Ma","Fs","Fe","Vs","Vc"]
@@ -22,7 +28,7 @@ TIME_DIFF_COLS = ["last_cleaning", "last_calibration"]
 def site_variances(
         readings_df: pd.DataFrame,
         drift_bins: Optional[Sequence[float]] = None,
-        transform: Optional[Callable[[Sequence[float]], np.ndarray]] = None,
+        transform: Optional[Callable[[Sequence[float]]]] = None,
         ) -> pd.DataFrame:
     """
     Compute at-site variances.
