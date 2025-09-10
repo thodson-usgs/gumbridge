@@ -1,5 +1,5 @@
 # Expose key functions in the umbridge namespace
-from .variances import site_variances
-from .regionalization import estimate_hyperparameters, hierarchical_variance
-
-from .model import CombinedErrorModel
+from .model import CombinedErrorModel as CombinedErrorModel
+from .regionalization import estimate_hyperparameters as estimate_hyperparameters
+from .regionalization import hierarchical_variance as hierarchical_variance
+from .variances import site_variances as site_variances

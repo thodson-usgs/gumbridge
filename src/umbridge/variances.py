@@ -1,17 +1,16 @@
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from typing import Callable, Optional, Sequence
 
-import numpy as np
 import pandas as pd
 
 from .utils import bin_indices
 
-
 INDEX_COLS = ["station_id", "datetime"]
-READINGS_COLS = ["Mb","Ma","Fs","Fe","Vs","Vc"]
+READINGS_COLS = ["Mb", "Ma", "Fs", "Fe", "Vs", "Vc"]
 TIME_DIFF_COLS = ["last_cleaning", "last_calibration"]
 
 # Following TM1D3
@@ -25,10 +24,10 @@ TIME_DIFF_COLS = ["last_cleaning", "last_calibration"]
 
 
 def site_variances(
-        readings_df: pd.DataFrame,
-        drift_bins: Optional[Sequence[float]] = None,
-        transform: Optional[Callable[[Sequence[float]]]] = None,
-        ) -> pd.DataFrame:
+    readings_df: pd.DataFrame,
+    drift_bins: Optional[Sequence[float]] = None,
+    transform: Optional[Callable[[Sequence[float]]]] = None,
+) -> pd.DataFrame:
     """
     Compute at-site variances.
     """
@@ -36,14 +35,14 @@ def site_variances(
     df = df.sort_values(INDEX_COLS)
 
     if transform is None:
-        transform = lambda x: x
+        transform = lambda x: x  # noqa: E731
 
     # Check required columns
     required = INDEX_COLS + READINGS_COLS + TIME_DIFF_COLS
     missing = [c for c in required if c not in df.columns]
     if missing:
         raise ValueError(f"Missing required columns: {missing}")
-    
+
     # Apply transformations
     for c in READINGS_COLS:
         df[c] = transform(df[c])
@@ -59,14 +58,14 @@ def site_variances(
         Ef,
         df["datetime"],
         df["last_cleaning"],
-        )
-    
+    )
+
     df["Edn"] = normalized_square_errors(
         Ed,
         df["datetime"],
         df["last_calibration"],
-        )
-    
+    )
+
     fouling_mask = ~pd.isna(Ef)
 
     drift_mask = ~pd.isna(Ed)
@@ -74,45 +73,21 @@ def site_variances(
     drift["bin"] = bin_indices(drift["Vc"].values, drift_bins) if drift_bins is not None else 0
 
     # Compute per station instantaneous fouling variance
-    Vf = (
-        df[fouling_mask]
-        .groupby("station_id")["Efn"]
-        .mean()
-        .rename("Vf")
-        .to_frame()
-    ) 
+    Vf = df[fouling_mask].groupby("station_id")["Efn"].mean().rename("Vf").to_frame()
 
     # Compute per station instantaneous drift variance
-    Vd = (
-        drift
-        .groupby(["station_id", "bin"])["Edn"]
-        .mean()
-        .unstack("bin")
-        .add_prefix("Vd_")
-    )
+    Vd = drift.groupby(["station_id", "bin"])["Edn"].mean().unstack("bin").add_prefix("Vd_")
     Vd.columns.name = None  # Remove the 'bin' name from columns
-    
+
     V = Vf.join(Vd, how="outer")
 
     # Number of fouling measurements
-    Nf = (
-        df[fouling_mask]
-        .groupby("station_id")
-        .size()
-        .rename("Nf")
-        .to_frame()
-    ) 
+    Nf = df[fouling_mask].groupby("station_id").size().rename("Nf").to_frame()
 
     # Number of drift measurements
-    Nd = (
-        drift
-        .groupby(["station_id", "bin"])
-        .size()
-        .unstack("bin")
-        .add_prefix("Nd_")
-    )
+    Nd = drift.groupby(["station_id", "bin"]).size().unstack("bin").add_prefix("Nd_")
     Nd.columns.name = None  # Remove the 'bin' name from columns
-    
+
     N = Nf.join(Nd, how="outer")
 
     return V, N

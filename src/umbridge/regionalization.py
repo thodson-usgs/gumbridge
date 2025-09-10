@@ -3,7 +3,9 @@ Uncertainty analysis regionalization.
 
 Computes posterior variances from at-site variances.
 """
+
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -12,20 +14,23 @@ if TYPE_CHECKING:
 
 import math
 from dataclasses import dataclass
+
 import numpy as np
 import pandas as pd
 
-
 # Optional SciPy imports
 try:
-    from scipy.special import gammaln, digamma
     from scipy.optimize import minimize
+    from scipy.special import digamma, gammaln
 except ImportError:  # pragma: no cover
+
     def gammaln(x):
         x = np.asarray(x, dtype=float)
         return np.vectorize(math.lgamma)(x)
+
     def digamma(_):
         raise ImportError("SciPy is required for digamma in mode='mle'. Install scipy or use mode='mom'.")
+
     def minimize(*args, **kwargs):
         raise ImportError("SciPy is required for minimize in mode='mle'. Install scipy or use mode='mom'.")
 
@@ -45,18 +50,20 @@ class IGParams:
     def var(self) -> np.ndarray:
         alpha = np.asarray(self.alpha)
         beta = np.asarray(self.beta)
-        return np.where(alpha > 2, (beta**2) / ((alpha - 1)**2 * (alpha - 2)), np.nan)
+        return np.where(alpha > 2, (beta**2) / ((alpha - 1) ** 2 * (alpha - 2)), np.nan)
 
     def to_dataframe(self) -> pd.DataFrame:
-        return pd.DataFrame({
-            "alpha": self.alpha,
-            "beta": self.beta,
-        })
+        return pd.DataFrame(
+            {
+                "alpha": self.alpha,
+                "beta": self.beta,
+            }
+        )
 
 
 def _mom_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
-    """ Weighted method of moments estimate of inverse-gamma parameters.
-     
+    """Weighted method of moments estimate of inverse-gamma parameters.
+
     V : np.ndarray
         Array of at-site variances. Rows correspond to sites.
     N : np.ndarray
@@ -72,27 +79,27 @@ def _mom_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
     n_bins = V.shape[1]
     alphas = np.zeros(n_bins)
     betas = np.zeros(n_bins)
-    
+
     # Compute parameters for each bin (column)
     for j in range(n_bins):
         V_j = V[:, j]
         N_j = N[:, j]
-           
+
         # Weighted mean and variance for this bin
         m_w = float(np.sum(N_j * V_j) / np.sum(N_j))
-        v_w = float(np.sum(N_j * (V_j - m_w)**2) / np.sum(N_j))
-        
+        v_w = float(np.sum(N_j * (V_j - m_w) ** 2) / np.sum(N_j))
+
         # Method of moments formulas
         alphas[j] = 2.0 + (m_w * m_w) / v_w
         betas[j] = m_w * (alphas[j] - 1.0)
-    
+
     # Return as matrix with shape (2, n_bins): [alphas; betas]
     return IGParams(alphas, betas)
 
 
 def _mle_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
-    """ Maximum likelihood estimate of inverse-gamma parameters.
-     
+    """Maximum likelihood estimate of inverse-gamma parameters.
+
     V : np.ndarray
         Array of at-site variances. Rows correspond to sites.
     N : np.ndarray
@@ -108,55 +115,53 @@ def _mle_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
     n_bins = V.shape[1]
     alphas = np.zeros(n_bins)
     betas = np.zeros(n_bins)
-    
+
     # Process each bin (column) separately
     for j in range(n_bins):
         V_j = V[:, j]
         N_j = N[:, j]
-        
+
         # Filter out non-positive values for this bin
         valid_mask = (V_j > 0) & (N_j > 0) & np.isfinite(V_j) & np.isfinite(N_j)
-        
+
         if np.sum(valid_mask) < 2:  # Need at least 2 valid observations
             alphas[j] = np.nan
             betas[j] = np.nan
             continue
-            
+
         V_valid = V_j[valid_mask]
         N_valid = N_j[valid_mask]
-        
+
         # Compute geometric mean for this bin
         gmn_y = _geometric_mean_pos(V_valid)
-        
+
         if not np.isfinite(gmn_y):
             alphas[j] = np.nan
             betas[j] = np.nan
             continue
-        
+
         # Use MoM estimates as initial values
         m_w = float(np.sum(N_valid * V_valid) / np.sum(N_valid))
-        v_w = float(np.sum(N_valid * (V_valid - m_w)**2) / np.sum(N_valid))
-        
+        v_w = float(np.sum(N_valid * (V_valid - m_w) ** 2) / np.sum(N_valid))
+
         if v_w <= 0:
             alphas[j] = np.nan
             betas[j] = np.nan
             continue
-            
+
         alpha0 = 2.0 + (m_w * m_w) / v_w
         beta0 = m_w * (alpha0 - 1.0)
-        
+
         # Fit MLE for this bin
         try:
-            alpha_hat, beta_hat, fit_info = _fit_alpha_beta_mle(
-                N_valid, V_valid, gmn_y, alpha0, beta0
-            )
+            alpha_hat, beta_hat, fit_info = _fit_alpha_beta_mle(N_valid, V_valid, gmn_y, alpha0, beta0)
             alphas[j] = alpha_hat
             betas[j] = beta_hat
         except Exception:
             # Fall back to MoM if MLE fails
             alphas[j] = alpha0
             betas[j] = beta0
-    
+
     return IGParams(alphas, betas)
 
 
@@ -164,17 +169,11 @@ def _geometric_mean_pos(x: np.ndarray) -> float:
     x = np.asarray(x, dtype=float)
     x = x[(x > 0) & np.isfinite(x)]
     if x.size == 0:
-        return float('nan')
+        return float("nan")
     return float(np.exp(np.mean(np.log(x))))
 
 
-def _loglike_alpha_beta(
-        alpha: float,
-        beta: float,
-        n_visit: np.ndarray,
-        s2_hat: np.ndarray,
-        gmn_y: float
-        ) -> float:
+def _loglike_alpha_beta(alpha: float, beta: float, n_visit: np.ndarray, s2_hat: np.ndarray, gmn_y: float) -> float:
     """Log marginal likelihood for hierarchical Normal / Inverse-Gamma model.
 
     Assumed generative model (per site j):
@@ -212,38 +211,31 @@ def _loglike_alpha_beta(
     return float(np.sum(term_const + term_prior + term_gamma + term_scale))
 
 
-def _grad_alpha_beta(
-        alpha: float,
-        beta: float,
-        n_visit: np.ndarray,
-        s2_hat: np.ndarray
-        ) -> np.ndarray:
+def _grad_alpha_beta(alpha: float, beta: float, n_visit: np.ndarray, s2_hat: np.ndarray) -> np.ndarray:
     n_visit = np.asarray(n_visit, dtype=float)
     s2_hat = np.asarray(s2_hat, dtype=float)
     A = alpha + n_visit / 2.0
     B = n_visit * s2_hat / 2.0 + beta
     d_alpha = np.sum(np.log(beta) - digamma(alpha) + digamma(A) - np.log(B))
-    d_beta  = np.sum(alpha / beta - A / B)
+    d_beta = np.sum(alpha / beta - A / B)
     return np.array([float(d_alpha), float(d_beta)], dtype=float)
 
 
 def _fit_alpha_beta_mle(
-    n_visit: np.ndarray,
-    s2_hat: np.ndarray,
-    gmn_y: float,
-    alpha0: float = 2.5,
-    beta0: float | None = None
-    ) -> tuple[float, float, dict]:
+    n_visit: np.ndarray, s2_hat: np.ndarray, gmn_y: float, alpha0: float = 2.5, beta0: float | None = None
+) -> tuple[float, float, dict]:
     if beta0 is None:
         mean_term = np.mean(n_visit * s2_hat / 2.0)
         beta0 = float(mean_term) if np.isfinite(mean_term) else 1.0
 
     def nll(u):
-        a = np.exp(u[0]); b = np.exp(u[1])
+        a = np.exp(u[0])
+        b = np.exp(u[1])
         return -_loglike_alpha_beta(a, b, n_visit, s2_hat, gmn_y)
 
     def nll_grad(u):
-        a = np.exp(u[0]); b = np.exp(u[1])
+        a = np.exp(u[0])
+        b = np.exp(u[1])
         ga, gb = _grad_alpha_beta(a, b, n_visit, s2_hat)
         return np.array([-ga * a, -gb * b], dtype=float)
 
@@ -254,10 +246,10 @@ def _fit_alpha_beta_mle(
 
 
 def estimate_hyperparameters(
-        site_variance_df: pd.DataFrame,
-        site_count_df: pd.DataFrame,
-        mode: str = "mom",
-        ) -> pd.DataFrame:
+    site_variance_df: pd.DataFrame,
+    site_count_df: pd.DataFrame,
+    mode: str = "mom",
+) -> pd.DataFrame:
     """
     Estimate hyperparameters of the inverse-gamma prior on variances.
 
@@ -269,11 +261,11 @@ def estimate_hyperparameters(
         for fouling and each drift bin, e.g. "Nf", "Nd_0", "Nd_10", etc.
     mode : str, optional
         Method for estimating hyperparameters. One of {"mom","mle"}. Default is "mom".
-        "mom" uses method of moments; "mle" uses maximum likelihood estimation. 
+        "mom" uses method of moments; "mle" uses maximum likelihood estimation.
 
     """
     mode = mode.lower()
-    if mode not in {"mom","mle"}:
+    if mode not in {"mom", "mle"}:
         raise ValueError("mode must be one of {'mom','mle'}")
     V = site_variance_df.to_numpy()
     N = site_count_df.to_numpy()
@@ -289,10 +281,10 @@ def estimate_hyperparameters(
 
 
 def hierarchical_variance(
-        site_variance_df: pd.DataFrame,
-        site_count_df: pd.DataFrame,
-        gamma: IGParams,
-    ) -> pd.DataFrame:
+    site_variance_df: pd.DataFrame,
+    site_count_df: pd.DataFrame,
+    gamma: IGParams,
+) -> pd.DataFrame:
     """
     Hierarchical (posterior-mean) instantaneous variances per site/bin.
     """
@@ -305,8 +297,4 @@ def hierarchical_variance(
     w = N / (N + 2.0 * (alpha - 1.0))
     Vp = w * V + (1 - w) * m
 
-    return pd.DataFrame(
-        Vp,
-        index=site_variance_df.index,
-        columns=site_variance_df.columns
-        )
+    return pd.DataFrame(Vp, index=site_variance_df.index, columns=site_variance_df.columns)

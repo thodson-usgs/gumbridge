@@ -1,62 +1,64 @@
 from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Callable, Sequence, Optional
+    from typing import Callable, Optional, Sequence
 
 import numpy as np
 
-from .utils import nearest_bin, bin_indices
+from .utils import bin_indices
 
 
 def _time_since(
-        time: Sequence[np.datetime64],
-        check_times: Sequence[np.datetime64],
-        ) -> Sequence[np.float64]:
+    time: Sequence[np.datetime64],
+    check_times: Sequence[np.datetime64],
+) -> Sequence[np.float64]:
     """
     Calculate time since last calibration.
     """
     if len(check_times) == 0:
         return np.full_like(time, np.inf, dtype=float)
-    
+
     # Ensure check_times is sorted
     check_times_sorted = np.sort(check_times)
-    
+
     # Find the index of the rightmost check_time <= each time point
-    indices = np.searchsorted(check_times_sorted, time, side='right') - 1
-    
+    indices = np.searchsorted(check_times_sorted, time, side="right") - 1
+
     # Create result array
     time_since = np.full_like(time, np.inf, dtype=float)
-    
+
     # Only calculate for points that have a preceding check time
     valid_mask = indices >= 0
-    time_since[valid_mask] = (time[valid_mask] - check_times_sorted[indices[valid_mask]]) / np.timedelta64(1, 'D')
-    
+    time_since[valid_mask] = (time[valid_mask] - check_times_sorted[indices[valid_mask]]) / np.timedelta64(1, "D")
+
     return time_since
 
+
 def _time_to(
-        time: Sequence[np.datetime64],
-        check_times: Sequence[np.datetime64],
-        ) -> Sequence[float]:
+    time: Sequence[np.datetime64],
+    check_times: Sequence[np.datetime64],
+) -> Sequence[float]:
     """
     Calculate time to next calibration.
     """
     if len(check_times) == 0:
         return np.full_like(time, np.inf, dtype=float)
-    
+
     # Ensure check_times is sorted
     check_times_sorted = np.sort(check_times)
-    
+
     # Find the index of the leftmost check_time > each time point
-    indices = np.searchsorted(check_times_sorted, time, side='right')
-    
+    indices = np.searchsorted(check_times_sorted, time, side="right")
+
     # Create result array
     time_to = np.full_like(time, np.inf, dtype=float)
-    
+
     # Only calculate for points that have a following check time
     valid_mask = indices < len(check_times_sorted)
-    time_to[valid_mask] = (check_times_sorted[indices[valid_mask]] - time[valid_mask]) / np.timedelta64(1, 'D')
-    
+    time_to[valid_mask] = (check_times_sorted[indices[valid_mask]] - time[valid_mask]) / np.timedelta64(1, "D")
+
     return time_to
 
 
@@ -149,7 +151,7 @@ class WeinerErrorModel:
             self._bin_edges = np.empty(0)
         else:
             self._bin_edges = np.mean([self.bins[:-1], self.bins[1:]], axis=0)
-    
+
     def bin_indices(self, values):
         """Get bin indices for given values."""
         if len(self._bin_edges) == 0:
@@ -182,7 +184,6 @@ class WeinerErrorModel:
             i = self.bin_indices(self.transform(measurement))
 
         var = self.var[i]
-
 
         T_l = _time_since(time, self.check_times)
         T_n = _time_to(time, self.check_times)
@@ -232,7 +233,7 @@ class CombinedErrorModel:
         self.sensor = SensorAccuracyModel(
             var=sensor_variance,
             check_times=calibration_checks,
-            )
+        )
         self.fouling = WeinerErrorModel(
             variance=fouling_variance,
             check_times=fouling_checks,
