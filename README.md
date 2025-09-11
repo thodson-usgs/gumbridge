@@ -2,7 +2,7 @@
 
 `gumbridge` estimates uncertainty in environmental time‑series data affected by
 three primary error components:
-fouling (biofouling / surface contamination),
+fouling (bio or physical),
 calibration drift,
 and sensor noise.
 
@@ -13,7 +13,6 @@ variance between fouling or calibration checks.
 ## Installation
 
 ```bash
-# Install from a GitLab repository
 pip install git+https://code.usgs.gov/wma/uncertainty/gumbridge.git
 ```
 
