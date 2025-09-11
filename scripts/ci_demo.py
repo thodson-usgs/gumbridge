@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from umbridge.model import CombinedErrorModel
+from gumbridge.model import CombinedErrorModel
 
 
 def generate_check_visits(start_date, end_date, avg_interval_days=30, coincidence_rate=0.5, seed=42):
@@ -151,7 +151,7 @@ def main():
     coincident_visits = fouling_set.intersection(calibration_set)
     print(
         "Coincident visits: ",
-        f"{len(coincident_visits)} ({len(coincident_visits) / max(len(fouling_checks), len(calibration_checks)) * 100:.1f}%)"
+        f"{len(coincident_visits)} ({len(coincident_visits) / max(len(fouling_checks), len(calibration_checks)) * 100:.1f}%)",
     )
 
     # Extend timeline by one month past the last check

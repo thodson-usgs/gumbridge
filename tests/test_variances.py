@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from umbridge import site_variances
+from gumbridge import site_variances
 
 # Deterministic seed for reproducibility
 SEED = 42

@@ -1,9 +1,9 @@
 import numpy as np
 import pandas as pd
 
-from umbridge import estimate_hyperparameters
+from gumbridge import estimate_hyperparameters
 
-SEED = 2025
+SEED = 42
 _ = np.random.default_rng(SEED)  # seed global RNG if any stochastic code added later
 
 

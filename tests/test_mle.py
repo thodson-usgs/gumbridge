@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from umbridge import estimate_hyperparameters
+from gumbridge import estimate_hyperparameters
 
 try:
     import scipy  # noqa: F401

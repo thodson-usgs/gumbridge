@@ -1,34 +1,46 @@
-# umbridge
-Estimating measurement uncertainty via a Brownian bridge.
+# gumbridge
+
+`gumbridge` estimates uncertainty in environmental time‑series data affected by
+three primary error components:
+fouling (biofouling / surface contamination),
+calibration drift,
+and sensor noise.
+
+The name blends “GUM” (Guide to the Expression of Uncertainty in Measurement)
+with “bridge”, referencing the Brownian bridge assumption used to interpolate
+variance between fouling or calibration checks.
 
 ## Installation
 
 ```bash
 # Install from a GitLab repository
-pip install git+https://code.usgs.gov/wma/uncertainty/umbridge.git
+pip install git+https://code.usgs.gov/wma/uncertainty/gumbridge.git
 ```
 
-## Usage
+## Quick Usage
 
 ```python
 import pandas as pd
 
-from umbridge import (
-    site_variances,
-    estimate_hyperparameters,
-    hierarchical_variance,
+from gumbridge import (
+    site_variances,            # Compute per‑site instantaneous variances & counts
+    estimate_hyperparameters,  # Fit hierarchical (population) parameters
+    hierarchical_variance,     # Pool site variances using the population estimate
 )
 
-# Load the demo dataset
-df = pd.read_csv("data/readings.csv", parse_dates=["datetime", "last_calibration", "last_cleaning"])
+df = pd.read_csv(
+    "data/readings.csv",
+    parse_dates=["datetime", "last_calibration", "last_cleaning"],
+)
 
-# Compute at-site variances and sample counts
+
+# Compute at-site variances (V) and sample counts (N)
 V, N = site_variances(df, drift_bins=[0, 10, 50, 100])
 
-# Estimate hyperparameters for 
+# Estimate population hyperparameters
 params = estimate_hyperparameters(V, N)
 
-# Compute hierarchical variances
+# Compute the pooled variances
 Vp = hierarchical_variance(V, N, params)
 
 print(Vp)
@@ -47,12 +59,30 @@ STA005      0.018229  0.027036  0.017808  0.016513  0.021151
 ...
 ```
 
+The columns represent instantaneous variance components per site:
+
+- `Vf` : fouling variance (per station)
+- `Vd_*` : calibration drift variance by bin (one column per calibration standard range)
+
+Drift variance is stratified by the calibration standard value using the
+provided `drift_bins` (here: 0, 10, 50, 100).
+
+
+These component variances, together with sensor noise, can be propagated
+between consecutive checkpoints using a Brownian bridge formulation
+to obtain a full time‑resolved uncertainty envelope for a continuous record.
+
 
 ## Development
-To set up a development environment, clone the repository and install the package in editable mode:
+Clone the repository and install in editable mode with development extras:
 
 ```bash
-git clone https://code.usgs.gov/wma/uncertainty/umbridge.git
-cd umbridge
+git clone https://code.usgs.gov/wma/uncertainty/gumbridge.git
+cd gumbridge
 pip install -e .[dev]
 ``` 
+
+## Citation
+Hodson, T.O. and Schwarz, G., 2025. `gumbridge`: a Python package for estimating
+uncertainty in environmental time‑series data. U.S. Geological Survey software
+release. https://doi.org/10.5066/XXXXXXX.

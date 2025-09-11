@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from umbridge import estimate_hyperparameters, hierarchical_variance, site_variances
+from gumbridge import estimate_hyperparameters, hierarchical_variance, site_variances
 
 SEED = 42
 rng = np.random.default_rng(SEED)
