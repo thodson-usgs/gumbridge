@@ -126,7 +126,7 @@ def create_synthetic_timeseries(start_date, end_date, freq="1D"):
 
 def main():
     """Main demonstration script."""
-    print("=== UMBridge Model Usage Demo ===\n")
+    print("=== GUMBridge Model Usage Demo ===\n")
 
     # Setup time period
     start_date = datetime(2023, 1, 1)

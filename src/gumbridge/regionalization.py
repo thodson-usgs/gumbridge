@@ -18,6 +18,131 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+# ---------------------------------------------------------------------------
+# Input validation decorator for estimator functions
+# ---------------------------------------------------------------------------
+
+def _validate_inputs(func):
+    """Decorator to validate input arrays V (variances) and N (counts) before estimation.
+
+    This decorator ensures that the input data meets the requirements for the
+    inverse-gamma hyperparameter estimation algorithms (MoM and MLE). It performs
+    strict validation and raises informative errors if data quality issues are detected.
+
+    Validation Rules:
+    -----------------
+    * Shape: Both V and N must be 2D arrays with identical shape (sites x bins)
+    * V (variances): Must be finite and non-negative (>= 0). Zero variance is valid
+      (represents sites with no observed variability)
+    * N (counts): Must be finite and non-negative (>= 0). Zero counts are valid
+      (sites with no measurements are ignored in estimation)
+
+    Behavior:
+    ---------
+    * Converts inputs to float arrays if not already
+    * Raises ValueError with detailed location information for any invalid entries
+    * Passes validated arrays to the wrapped function unchanged
+
+    Parameters:
+    -----------
+    func : callable
+        The function to be decorated (typically _mom_inverse_gamma or _mle_inverse_gamma)
+
+    Returns:
+    --------
+    callable
+        The decorated function that performs validation before calling the original
+
+    Raises:
+    -------
+    ValueError
+        If V or N contain invalid values, with specific details about locations
+        and types of violations
+
+    Examples:
+    ---------
+    >>> @_validate_inputs
+    ... def my_estimator(V, N):
+    ...     # Estimation logic here
+    ...     pass
+    """
+    def wrapper(V: np.ndarray, N: np.ndarray, *args, **kwargs):
+        V = np.asarray(V, dtype=float)
+        N = np.asarray(N, dtype=float)
+        if V.shape != N.shape:
+            raise ValueError("V and N must have identical shape (sites x bins)")
+        if V.ndim != 2:
+            raise ValueError("V and N must be 2D arrays")
+        
+        # Zero any NaNs
+        # TODO: verify this does not break MLE
+        nan_mask = np.isnan(V) | np.isnan(N)
+        if np.any(nan_mask):
+            num_nans = np.sum(nan_mask)
+            print(f"Warning: Found {num_nans} NaN entries in V or N; converting these to 0.")
+            V = np.where(nan_mask, 0.0, V)
+            N = np.where(nan_mask, 0.0, N)
+
+        
+        # Check for invalid V values
+        v_invalid = (V < 0) | ~np.isfinite(V)
+        if np.any(v_invalid):
+            invalid_sites, invalid_bins = np.where(v_invalid)
+            raise ValueError(f"Invalid V values found: V must be non-negative and finite. "
+                           f"Found {np.sum(v_invalid)} invalid entries at sites/bins: "
+                           f"{list(zip(invalid_sites[:5], invalid_bins[:5]))}{'...' if len(invalid_sites) > 5 else ''}")
+        
+        # Check for invalid N values
+        n_invalid = (N < 0) | ~np.isfinite(N)
+        if np.any(n_invalid):
+            invalid_sites, invalid_bins = np.where(n_invalid)
+            raise ValueError(f"Invalid N values found: N must be non-negative and finite. "
+                           f"Found {np.sum(n_invalid)} invalid entries at sites/bins: "
+                           f"{list(zip(invalid_sites[:5], invalid_bins[:5]))}{'...' if len(invalid_sites) > 5 else ''}")
+        
+        return func(V, N, *args, **kwargs)
+
+    return wrapper
+
+    def wrapper(V: np.ndarray, N: np.ndarray, *args, **kwargs):
+        V = np.asarray(V, dtype=float)
+        N = np.asarray(N, dtype=float)
+        if V.shape != N.shape:
+            raise ValueError("V and N must have identical shape (sites x bins)")
+        if V.ndim != 2:
+            raise ValueError("V and N must be 2D arrays")
+        
+        # Zero any NaNs
+        # TODO: verify this does not break MLE
+        nan_mask = np.isnan(V) | np.isnan(N) | np.isinf(V)
+        if np.any(nan_mask):
+            num_nans = np.sum(nan_mask)
+            # Most likely from sites/bins with no data
+            print(f"Warning: Found {num_nans} NaN entries in V or N; converting these to 0.")
+            V = np.where(nan_mask, 0.0, V)
+            N = np.where(nan_mask, 0.0, N)
+
+        
+        # Check for invalid V values
+        v_invalid = (V < 0) | ~np.isfinite(V)
+        if np.any(v_invalid):
+            invalid_sites, invalid_bins = np.where(v_invalid)
+            raise ValueError(f"Invalid V values found: V must be non-negative and finite. "
+                           f"Found {np.sum(v_invalid)} invalid entries at sites/bins: "
+                           f"{list(zip(invalid_sites[:5], invalid_bins[:5]))}{'...' if len(invalid_sites) > 5 else ''}")
+        
+        # Check for invalid N values
+        n_invalid = (N < 0) | ~np.isfinite(N)
+        if np.any(n_invalid):
+            invalid_sites, invalid_bins = np.where(n_invalid)
+            raise ValueError(f"Invalid N values found: N must be non-negative and finite. "
+                           f"Found {np.sum(n_invalid)} invalid entries at sites/bins: "
+                           f"{list(zip(invalid_sites[:5], invalid_bins[:5]))}{'...' if len(invalid_sites) > 5 else ''}")
+        
+        return func(V, N, *args, **kwargs)
+
+    return wrapper
+
 # Optional SciPy imports
 try:
     from scipy.optimize import minimize
@@ -61,6 +186,7 @@ class IGParams:
         )
 
 
+@_validate_inputs
 def _mom_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
     """Weighted method of moments estimate of inverse-gamma parameters.
 
@@ -72,10 +198,6 @@ def _mom_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
     V = np.asarray(V, dtype=float)
     N = np.asarray(N, dtype=float)
 
-    # Replace non-positive, non-finite, and nan values with 0
-    V = np.where((V > 0) & np.isfinite(V), V, 0)
-    N = np.where((V > 0) & np.isfinite(V), N, 0)
-
     n_bins = V.shape[1]
     alphas = np.zeros(n_bins)
     betas = np.zeros(n_bins)
@@ -84,10 +206,18 @@ def _mom_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
     for j in range(n_bins):
         V_j = V[:, j]
         N_j = N[:, j]
-
-        # Weighted mean and variance for this bin
-        m_w = float(np.sum(N_j * V_j) / np.sum(N_j))
-        v_w = float(np.sum(N_j * (V_j - m_w) ** 2) / np.sum(N_j))
+        denom = np.sum(N_j)
+        if denom <= 0 or np.count_nonzero(N_j) < 2:
+            alphas[j] = np.nan
+            betas[j] = np.nan
+            continue
+        m_w = float(np.sum(N_j * V_j) / denom)
+        diff = V_j - m_w
+        v_w = float(np.sum(N_j * diff * diff) / denom)
+        if not np.isfinite(v_w) or v_w <= 0:
+            alphas[j] = np.nan
+            betas[j] = np.nan
+            continue
 
         # Method of moments formulas
         alphas[j] = 2.0 + (m_w * m_w) / v_w
@@ -97,6 +227,7 @@ def _mom_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
     return IGParams(alphas, betas)
 
 
+@_validate_inputs
 def _mle_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
     """Maximum likelihood estimate of inverse-gamma parameters.
 
@@ -108,10 +239,6 @@ def _mle_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
     V = np.asarray(V, dtype=float)
     N = np.asarray(N, dtype=float)
 
-    # Replace non-positive, non-finite, and nan values with 0
-    V = np.where((V > 0) & np.isfinite(V), V, 0)
-    N = np.where((N > 0) & np.isfinite(N), N, 0)
-
     n_bins = V.shape[1]
     alphas = np.zeros(n_bins)
     betas = np.zeros(n_bins)
@@ -120,11 +247,8 @@ def _mle_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
     for j in range(n_bins):
         V_j = V[:, j]
         N_j = N[:, j]
-
-        # Filter out non-positive values for this bin
-        valid_mask = (V_j > 0) & (N_j > 0) & np.isfinite(V_j) & np.isfinite(N_j)
-
-        if np.sum(valid_mask) < 2:  # Need at least 2 valid observations
+        valid_mask = (V_j > 0) & (N_j > 0)
+        if np.sum(valid_mask) < 2:
             alphas[j] = np.nan
             betas[j] = np.nan
             continue
@@ -141,27 +265,30 @@ def _mle_inverse_gamma(V: np.ndarray, N: np.ndarray) -> IGParams:
             continue
 
         # Use MoM estimates as initial values
-        m_w = float(np.sum(N_valid * V_valid) / np.sum(N_valid))
-        v_w = float(np.sum(N_valid * (V_valid - m_w) ** 2) / np.sum(N_valid))
-
-        if v_w <= 0:
+        # Create single-bin arrays for MoM computation
+        V_single = V_valid.reshape(-1, 1)
+        N_single = N_valid.reshape(-1, 1)
+        mom_params = _mom_inverse_gamma(V_single, N_single)
+        
+        alpha0 = mom_params.alpha[0]
+        beta0 = mom_params.beta[0]
+        
+        if not np.isfinite(alpha0) or not np.isfinite(beta0):
             alphas[j] = np.nan
             betas[j] = np.nan
             continue
 
-        alpha0 = 2.0 + (m_w * m_w) / v_w
-        beta0 = m_w * (alpha0 - 1.0)
-
-        # Fit MLE for this bin
         try:
             alpha_hat, beta_hat, fit_info = _fit_alpha_beta_mle(N_valid, V_valid, gmn_y, alpha0, beta0)
+            if (not np.isfinite(alpha_hat)) or (not np.isfinite(beta_hat)) or alpha_hat <= 1:
+                raise ValueError("Invalid MLE result")
             alphas[j] = alpha_hat
             betas[j] = beta_hat
         except Exception:
-            # Fall back to MoM if MLE fails
-            alphas[j] = alpha0
-            betas[j] = beta0
-
+            # Fallback to MoM initialization if optimizer fails
+            alphas[j] = alpha0 if np.isfinite(alpha0) else np.nan
+            betas[j] = beta0 if np.isfinite(beta0) else np.nan
+        
     return IGParams(alphas, betas)
 
 
@@ -255,10 +382,10 @@ def estimate_hyperparameters(
 
     site_variance_df : pd.DataFrame
         DataFrame indexed by "station_id" with columns containing at-site variances
-        for fouling and each drift bin, e.g. "Vf", "Vd_0", "Vd_10", etc.
+        for fouling and drift for each calibration standard, e.g. "Vf", "Vd_0", "Vd_1", etc.
     site_count_df : pd.DataFrame
         DataFrame indexed by "station_id" with columns containing counts of measurements
-        for fouling and each drift bin, e.g. "Nf", "Nd_0", "Nd_10", etc.
+        for fouling and each calibration bin, e.g. "Nf", "Nd_0", "Nd_1", etc.
     mode : str, optional
         Method for estimating hyperparameters. One of {"mom","mle"}. Default is "mom".
         "mom" uses method of moments; "mle" uses maximum likelihood estimation.

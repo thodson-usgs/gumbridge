@@ -17,7 +17,7 @@
     },
 
     "homepageURL": "https://code.usgs.gov/wma/uncertainty/gumbridge",
-    "downloadURL": "https://code.usgs.gov/wma/uncertainty/gumbridge/-/archive/v1.0.0/umbridge-v1.0.0.zip",
+    "downloadURL": "https://code.usgs.gov/wma/uncertainty/gumbridge/-/archive/v1.0.0/gumbridge-v1.0.0.zip",
     "disclaimerURL": "https://code.usgs.gov/wma/uncertainty/gumbridge/-/raw/v1.0.0/DISCLAIMER.md",
     "repositoryURL": "https://code.usgs.gov/wma/uncertainty/gumbridge.git",
     "vcs": "git",

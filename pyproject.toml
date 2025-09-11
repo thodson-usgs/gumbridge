@@ -27,11 +27,11 @@ dynamic = ["version"]
 package-dir = {"" = "src"}
 
 [project.urls]
-homepage = "https://github.com/thodson-usgs/umbridge"
-repository = "https://github.com/thodson-usgs/umbridge.git"
+homepage = "https://github.com/thodson-usgs/gumbridge"
+repository = "https://github.com/thodson-usgs/gumbridge.git"
 
 [tool.setuptools_scm]
-write_to = "src/umbridge/_version.py"
+write_to = "src/gumbridge/_version.py"
 
 [tool.ruff]
 line-length = 127 # for 
