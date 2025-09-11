@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from typing import Callable, Optional, Sequence
 
+import numpy as np
 import pandas as pd
 
 from .utils import bin_indices
@@ -102,4 +103,7 @@ def normalized_square_errors(error, datetime, last_service):
     last_service: pd.Series of datetime
     """
     time_deltas = datetime - last_service
-    return (error**2) / time_deltas.dt.days
+    days = time_deltas.dt.days
+    result = (error ** 2) / days
+    result[days == 0] = np.nan
+    return result

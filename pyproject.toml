@@ -27,8 +27,8 @@ dynamic = ["version"]
 package-dir = {"" = "src"}
 
 [project.urls]
-homepage = "https://github.com/thodson-usgs/gumbridge"
-repository = "https://github.com/thodson-usgs/gumbridge.git"
+homepage = "https://code.usgs.gov/wma/uncertainty/gumbridge"
+repository = "https://code.usgs.gov/wma/uncertainty/gumbridge"
 
 [tool.setuptools_scm]
 write_to = "src/gumbridge/_version.py"

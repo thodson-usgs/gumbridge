@@ -75,7 +75,6 @@ def _validate_inputs(func):
             raise ValueError("V and N must be 2D arrays")
         
         # Zero any NaNs
-        # TODO: verify this does not break MLE
         nan_mask = np.isnan(V) | np.isnan(N)
         if np.any(nan_mask):
             num_nans = np.sum(nan_mask)
