@@ -84,4 +84,4 @@ pip install -e .[dev]
 ## Citation
 Hodson, T.O. and Schwarz, G., 2025. `gumbridge`: a Python package for estimating
 uncertainty in environmental time‑series data. U.S. Geological Survey software
-release. https://doi.org/10.5066/XXXXXXX.
+release. https://doi.org/10.5066/P13Y9RCF.
