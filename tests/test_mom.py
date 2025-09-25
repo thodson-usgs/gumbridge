@@ -8,6 +8,7 @@ _ = np.random.default_rng(SEED)  # seed global RNG if any stochastic code added 
 
 
 def test_mom_toy_example_single_bin():
+    """Validate the MoM estimator against an analytically solved single bin."""
     # Construct toy at-site variance data for a single variance column 'Sf'
     # Sites with variances S = [1, 2, 5] and counts N = [1, 2, 3]
     site_ids = ["siteA", "siteB", "siteC"]
@@ -34,6 +35,7 @@ def test_mom_toy_example_single_bin():
 
 
 def test_mom_toy_example_multi_bin():
+    """Ensure MoM handles multiple bins with differing scales."""
     # Two bins: columns 'Sf' and 'Sd_0'
     # For 'Sf': use same as above (alpha=76/13, beta=210/13)
     # For 'Sd_0': choose S' = [2, 4, 8] (scaled by factor 2) with same counts

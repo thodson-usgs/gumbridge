@@ -16,9 +16,17 @@ variance between fouling or calibration checks.
 pip install git+https://code.usgs.gov/wma/uncertainty/gumbridge.git
 ```
 
+Optional extras:
+
+- `pip install gumbridge[mle]` experimental maximum-likelihood regionalization.
+- `pip install gumbridge[dev]` development environment.
+- `pip install gumbridge[demo]` adds Matplotlib for demos.
+
 ## Quick Usage
 
 ```python
+from pathlib import Path
+
 import pandas as pd
 
 from gumbridge import (
@@ -28,7 +36,7 @@ from gumbridge import (
 )
 
 df = pd.read_csv(
-    "data/readings.csv",
+    "examples/readings.csv",
     parse_dates=["datetime", "last_calibration", "last_cleaning"],
 )
 
@@ -70,6 +78,20 @@ provided `drift_bins` (here: 0, 10, 50, 100).
 These component variances, together with sensor noise, can be propagated
 between consecutive checkpoints using a Brownian bridge formulation
 to obtain a full time‑resolved uncertainty envelope for a continuous record.
+
+
+## Example Scripts
+
+
+```bash
+cd gumbridge
+python -m scripts.generate_example_input
+python -m scripts.compute_variances
+python -m scripts.ci_demo --output-dir ./outputs
+```
+
+By default, scripts write outputs to the directory you launch them from. Use `--output-dir`
+with `scripts.ci_demo` to change the location of generated charts and tables.
 
 
 ## Development

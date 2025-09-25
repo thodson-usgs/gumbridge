@@ -7,7 +7,6 @@ Outputs:
 - outputs/AllSiteVisitData.csv  (station_id, datetime, errorType, bin, error)
 """
 
-import json
 import os
 from datetime import datetime, timedelta
 from typing import Optional, Sequence
@@ -25,15 +24,6 @@ rng = np.random.default_rng(11)
 
 # Calibration bins (can be edited by user)
 bins = [0.0, 10.0, 50.0, 100.0]
-config = {
-    "bins": bins,
-    "space": "real",
-    "sensor_sensitivity": 0.25,  # 2-sigma
-    "r": 1.0,
-}
-
-with open(os.path.join(DATA, "bins.json"), "w") as f:
-    json.dump(config, f, indent=2)
 
 
 def nearest_bin(values, bins):
@@ -138,11 +128,7 @@ readings = pd.DataFrame(rows)
 readings.to_csv(os.path.join(DATA, "readings.csv"), index=False)
 
 # Build site-visit error table now and save it (so downstream steps don't need src function)
-# sv = create_site_visit_file(os.path.join(DATA, "readings.csv"), bins)
-# sv.to_csv(os.path.join(OUT, "AllSiteVisitData.csv"), index=False)
-
+sv = create_site_visit_file(os.path.join(DATA, "readings.csv"), bins)
 
 print("Wrote:")
-print(" -", os.path.join(DATA, "bins.json"))
 print(" -", os.path.join(DATA, "readings.csv"))
-# print(" -", os.path.join(OUT, "AllSiteVisitData.csv"))

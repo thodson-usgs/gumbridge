@@ -17,14 +17,33 @@ classifiers = [
 ]
 
 dependencies = [
-    "numpy",
-    "pandas",
+    "numpy>=1.24",
+    "pandas>=2.1",
 ]
 
 dynamic = ["version"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
+
+[project.optional-dependencies]
+mle = [
+    "scipy>=1.11",
+]
+demo = [
+    "ipykernel>=6.29",
+    "ipython>=8.18",
+    "matplotlib>=3.8",
+]
+dev = [
+    "gumbridge[mle]",
+    "gumbridge[demo]",
+    "mypy>=1.8",
+    "pandas-stubs>=2.1",
+    "pre-commit>=3.6",
+    "pytest>=7.4",
+    "ruff>=0.1.9",
+]
 
 [project.urls]
 homepage = "https://code.usgs.gov/wma/uncertainty/gumbridge"
@@ -58,21 +77,4 @@ extend-select = [
   "E262", # inline comment should start with '# '
   "E303", # too many blank lines
   "E501", # line too long
-]
-
-[dependency-groups]
-mle = ["scipy"]
-dev = [
-    "-mle",
-    "mypy",
-    "pandas-stubs",
-    "pre-commit",
-    "pytest",
-    "ruff",
-]
-doc = [
-    "ipykernel",
-    "ipython",
-    "sphinx",
-    "matplotlib",
 ]

@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from typing import Callable, Optional, Sequence
+from typing import Callable, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -27,10 +24,28 @@ TIME_DIFF_COLS = ["last_cleaning", "last_calibration"]
 def site_variances(
     readings_df: pd.DataFrame,
     drift_bins: Optional[Sequence[float]] = None,
-    transform: Optional[Callable[[Sequence[float]]]] = None,
-) -> pd.DataFrame:
-    """
-    Compute at-site variances.
+    transform: Optional[Callable[[Sequence[float]], Sequence[float]]] = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Compute instantaneous fouling/drift variances for each station.
+
+    Parameters
+    ----------
+    readings_df : pd.DataFrame
+        Site-visit records containing the columns listed in ``READINGS_COLS`` and
+        ``TIME_DIFF_COLS``. The frame is sorted internally by station and
+        timestamp so the computation is deterministic.
+    drift_bins : sequence of float, optional
+        Calibration standards used to stratify the drift component. When omitted,
+        a single aggregate drift column is produced.
+    transform : callable, optional
+        Optional transformation applied element-wise to the readings (e.g., log
+        transformation). When ``None`` the identity transform is used.
+
+    Returns
+    -------
+    tuple[pd.DataFrame, pd.DataFrame]
+        ``V`` contains the per-station variances while ``N`` contains the
+        measurement counts used as weights by the regionalization step.
     """
     df = readings_df.copy()
     df = df.sort_values(INDEX_COLS)
@@ -95,15 +110,9 @@ def site_variances(
 
 
 def normalized_square_errors(error, datetime, last_service):
-    """
-    Compute normalized square errors.
-
-    errors: pd.Series of float
-    datetime: pd.Series of datetime
-    last_service: pd.Series of datetime
-    """
+    """Normalize squared errors by days since the last service event."""
     time_deltas = datetime - last_service
     days = time_deltas.dt.days
-    result = (error ** 2) / days
+    result = (error**2) / days
     result[days == 0] = np.nan
     return result

@@ -10,6 +10,7 @@ rng = np.random.default_rng(SEED)
 
 
 def make_readings_df(n_sites=3, n_records=6):
+    """Build a reproducible readings DataFrame covering all drift bins."""
     rows = []
     drift_values = [0.0, 5.0, 15.0]  # Will map to each provided drift bin
     for s in range(n_sites):
@@ -42,6 +43,7 @@ def make_readings_df(n_sites=3, n_records=6):
 
 
 def test_site_variances_shapes():
+    """Check that variance/count shapes match expectations for synthetic data."""
     df = make_readings_df()
     bins = [0, 5, 15]
     V, N = site_variances(df, drift_bins=bins)
@@ -57,6 +59,7 @@ def test_site_variances_shapes():
 
 
 def test_site_variances_missing_columns():
+    """Missing required columns should raise a descriptive ValueError."""
     df = make_readings_df().drop(columns=["Mb"])
     with pytest.raises(ValueError):
         site_variances(df)

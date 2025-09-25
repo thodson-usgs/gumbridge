@@ -1,3 +1,5 @@
+"""Simple data transformation primitives used across the uncertainty models."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -10,38 +12,40 @@ if TYPE_CHECKING:
 
 
 class BaseTransform(ABC):
+    """Abstract interface for forward and inverse data transforms."""
+
     @abstractmethod
     def transform(self, data: NDArray) -> NDArray:
-        raise NotImplementedError("This method must be implemented by a subclass.")
+        """Map input values to a transformed space."""
 
     @abstractmethod
     def inverse_transform(self, data: NDArray) -> NDArray:
-        raise NotImplementedError("This method must be implemented by a subclass.")
+        """Return transformed values to the original space."""
 
 
 class IdentityTransform(BaseTransform):
-    def __init__(self):
-        """
-        Base class for data transformations.
-        """
-        self.name = "identity"
+    """Pass-through transform useful for dependency injection."""
+
+    name = "identity"
 
     def transform(self, data: NDArray) -> NDArray:
-        """
-        Apply the transformation to the data.
-        """
+        """Return data unchanged."""
         return data
 
     def inverse_transform(self, data: NDArray) -> NDArray:
-        """
-        Apply the inverse transformation to the data.
-        """
+        """Return data unchanged."""
         return data
 
 
 class LogTransform(BaseTransform):
+    """Logarithmic transform that pairs with :func:`numpy.exp` as the inverse."""
+
+    name = "log"
+
     def transform(self, data: NDArray) -> NDArray:
+        """Apply the natural logarithm element-wise."""
         return np.log(data)
 
     def inverse_transform(self, data: NDArray) -> NDArray:
+        """Apply the exponential element-wise."""
         return np.exp(data)

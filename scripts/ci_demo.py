@@ -1,18 +1,38 @@
 #!/usr/bin/env python3
-"""
-Basic usage script for model.py demonstrating error component time series generation.
+"""Demonstrate the combined error model using synthetic site checks.
 
-This script creates a synthetic time series with random check visits where
-calibration and fouling checks coincide approximately 50% of the time.
+The script creates a synthetic time series with random fouling/calibration
+visits, writes the resulting table to ``error_timeseries_demo.csv``, and, when
+Matplotlib is available, saves a companion plot. Use ``--output-dir`` to control
+where artifacts are written.
 """
 
+from __future__ import annotations
+
+import argparse
 from datetime import datetime, timedelta
+from pathlib import Path
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+try:  # Optional dependency
+    import matplotlib.pyplot as plt
+except ImportError:  # pragma: no cover - plotting requires optional extra
+    plt = None
+
 from gumbridge.model import CombinedErrorModel
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path.cwd(),
+        help="Directory for generated CSV/PNG artifacts (default: current working directory).",
+    )
+    return parser.parse_args(argv)
 
 
 def generate_check_visits(start_date, end_date, avg_interval_days=30, coincidence_rate=0.5, seed=42):
@@ -124,8 +144,12 @@ def create_synthetic_timeseries(start_date, end_date, freq="1D"):
     return time_array, measurements
 
 
-def main():
-    """Main demonstration script."""
+def main(argv: list[str] | None = None) -> None:
+    """Run the CI demo with optional command-line overrides."""
+    args = parse_args(argv)
+    output_dir = args.output_dir.resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
     print("=== GUMBridge Model Usage Demo ===\n")
 
     # Setup time period
@@ -232,7 +256,7 @@ def main():
     results_df["coincident_visit"] = results_df["fouling_visit"] & results_df["calibration_visit"]
 
     # Save results
-    output_file = "scripts/error_timeseries_demo.csv"
+    output_file = output_dir / "error_timeseries_demo.csv"
     results_df.to_csv(output_file, index=False)
     print(f"\nResults saved to: {output_file}")
 
@@ -245,7 +269,9 @@ def main():
     )
 
     # Simple visualization if matplotlib available
-    try:
+    if plt is None:
+        print("\nMatplotlib not available - skipping visualization")
+    else:
         fig, ax = plt.subplots(1, 1, figsize=(12, 6))
 
         # Plot error components as stacked areas
@@ -305,12 +331,9 @@ def main():
         ax.set_title("Error Component Time Series with Site Visits")
 
         plt.tight_layout()
-        plot_file = "scripts/error_variance_timeseries.png"
+        plot_file = output_dir / "error_variance_timeseries.png"
         plt.savefig(plot_file, dpi=150, bbox_inches="tight")
         print(f"Plot saved to: {plot_file}")
-
-    except ImportError:
-        print("\nMatplotlib not available - skipping visualization")
 
     print("\n=== Demo completed successfully ===")
 

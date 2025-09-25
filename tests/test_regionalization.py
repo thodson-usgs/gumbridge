@@ -8,6 +8,7 @@ rng = np.random.default_rng(SEED)
 
 
 def synthetic_data(n_sites=5, n_records=6):
+    """Create a deterministic synthetic calibration dataset."""
     rows = []
     for s in range(n_sites):
         station_id = f"S{s:03d}"
@@ -39,12 +40,14 @@ def synthetic_data(n_sites=5, n_records=6):
 
 
 def compute_V_N():
+    """Generate the variance/count matrices used across the tests."""
     df = synthetic_data()
     V, N = site_variances(df, drift_bins=[0, 5, 15])
     return V, N
 
 
 def test_estimate_hyperparameters_mom():
+    """The MoM estimator returns non-negative alpha/beta per bin."""
     V, N = compute_V_N()
     params = estimate_hyperparameters(V, N, mode="mom")
     assert hasattr(params, "alpha") and hasattr(params, "beta")
@@ -57,6 +60,7 @@ def test_estimate_hyperparameters_mom():
 
 
 def test_estimate_hyperparameters_mle():
+    """The MLE estimator exposes alpha/beta entries for each bin."""
     V, N = compute_V_N()
     params = estimate_hyperparameters(V, N, mode="mle")
     assert hasattr(params, "alpha") and hasattr(params, "beta")
@@ -64,6 +68,7 @@ def test_estimate_hyperparameters_mle():
 
 
 def test_hierarchical_variance_shapes():
+    """Posterior variances should mirror the input variance frame shape."""
     V, N = compute_V_N()
     params = estimate_hyperparameters(V, N, mode="mom")
     Vp = hierarchical_variance(V, N, params)

@@ -103,6 +103,8 @@ class SensorAccuracyModel:
         # Create an indicator array that is 1 if time does not correspond with the same day as a calibration check
         mask = ~np.isin(time, self.check_times)
 
+        # Preserve notation from the Brownian-bridge derivation (T_l: last visit,
+        # T_n: next visit, T_b: full interval) to avoid transcription mistakes.
         T_l = _time_since(time, self.check_times)
         T_n = _time_to(time, self.check_times)
         T_b = T_l + T_n
@@ -185,6 +187,8 @@ class WeinerErrorModel:
 
         var = self.var[i]
 
+        # Preserve Brownian-bridge notation for the time deltas, matching the
+        # published derivation and the sensor model above.
         T_l = _time_since(time, self.check_times)
         T_n = _time_to(time, self.check_times)
         T_b = T_l + T_n
