@@ -15,7 +15,7 @@ def _time_since(
     check_times: Sequence[np.datetime64],
 ) -> Sequence[np.float64]:
     """
-    Calculate time since last calibration.
+    Calculate time since last calibration or fouling check.
     """
     if len(check_times) == 0:
         return np.full_like(time, np.inf, dtype=float)
@@ -41,7 +41,7 @@ def _time_to(
     check_times: Sequence[np.datetime64],
 ) -> Sequence[float]:
     """
-    Calculate time to next calibration.
+    Calculate time to next calibration or fouling check.
     """
     if len(check_times) == 0:
         return np.full_like(time, np.inf, dtype=float)
