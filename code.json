@@ -3,22 +3,22 @@
     "name": "gumbridge",
     "organization": "U.S. Geological Survey",
     "description": "Uncertainty of measured timeseries.",
-    "version": "main",
-    "status": "Development",
+    "version": "v1.0.0",
+    "status": "Production",
 
     "permissions": {
       "usageType": "openSource",
       "licenses": [
         {
           "name": "Public Domain, CC0-1.0",
-          "URL": "https://code.usgs.gov/wma/uncertainty/gumbridge/-/raw/main/LICENSE.md"
+          "URL": "https://code.usgs.gov/wma/uncertainty/gumbridge/-/raw/v1.0.0/LICENSE.md"
         }
       ]
     },
 
     "homepageURL": "https://code.usgs.gov/wma/uncertainty/gumbridge",
-    "downloadURL": "https://code.usgs.gov/wma/uncertainty/gumbridge/-/archive/main/gumbridge-main.zip",
-    "disclaimerURL": "https://code.usgs.gov/wma/uncertainty/gumbridge/-/raw/main/DISCLAIMER.md",
+    "downloadURL": "https://code.usgs.gov/wma/uncertainty/gumbridge/-/archive/v1.0.0/gumbridge-v1.0.0.zip",
+    "disclaimerURL": "https://code.usgs.gov/wma/uncertainty/gumbridge/-/raw/v1.0.0/DISCLAIMER.md",
     "repositoryURL": "https://code.usgs.gov/wma/uncertainty/gumbridge.git",
     "vcs": "git",
 
